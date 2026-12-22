@@ -1,0 +1,50 @@
+"""Shared typed investigation state for LangGraph multi-agent orchestration."""
+
+from typing import Any, Dict, List, Optional, TypedDict
+
+
+class InvestigationState(TypedDict, total=False):
+    incident_id: str
+    investigation_id: str
+    level: str  # LEVEL_01 | LEVEL_02
+    actor: str
+    is_simulated: bool
+
+    # Input & Observation (Agent 01)
+    raw_signal: Dict[str, Any]
+    normalized_signal: Dict[str, Any]
+
+    # Detection (Agent 02)
+    anomaly_assessment: Dict[str, Any]
+    is_genuine_incident: bool
+    failure_domain: str
+    severity: str
+
+    # Hypotheses & Evidence (Agents 03 & 04)
+    hypotheses: List[Dict[str, Any]]
+    evidence_records: List[Dict[str, Any]]
+    missing_sources: List[str]
+
+    # Timeline & Dependency (Agents 05 & 06)
+    timeline_events: List[Dict[str, Any]]
+    dependency_graph: Dict[str, Any]
+
+    # Root Cause & Validation (Agents 07 & 08)
+    root_cause_diagnosis: Dict[str, Any]
+    confidence_assessment: Dict[str, Any]
+    validation_result: Dict[str, Any]  # status: VALIDATED | NEEDS_MORE_EVIDENCE | INCONCLUSIVE | FALSE_ALARM
+
+    # Level 02 Advisory & Approval (Agents 09 & 10)
+    remediation_advisory: Dict[str, Any]
+    approval_package_json: Dict[str, Any]
+    approval_report_markdown: str
+
+    # Orchestration telemetry & audit
+    current_agent: str
+    retry_count: int
+    max_retries: int
+    tool_calls_count: int
+    tokens_used: int
+    agent_executions: List[Dict[str, Any]]
+    reasoning_trace: List[Dict[str, Any]]
+    errors: List[str]

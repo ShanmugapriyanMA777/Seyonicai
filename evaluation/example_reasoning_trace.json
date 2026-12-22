@@ -1,0 +1,62 @@
+[
+  {
+    "step": 1,
+    "agent": "Agent 01: Signal Observer",
+    "reasoning": "Normalized inbound signal for service 'order-etl-validator' and quarantined untrusted message fields.",
+    "duration_ms": 1.31
+  },
+  {
+    "step": 2,
+    "agent": "Agent 02: Incident Detector",
+    "reasoning": "Evaluated 29 metric samples using Z-score (190.37) and IsolationForest (0.0). Classified as GENUINE INCIDENT.",
+    "duration_ms": 376.66
+  },
+  {
+    "step": 3,
+    "agent": "Agent 03: Hypothesis Generator",
+    "reasoning": "Formulated 4 competing hypotheses spanning change regression, dependency propagation, resource/env exhaustion, and null hypothesis.",
+    "duration_ms": 0.02
+  },
+  {
+    "step": 4,
+    "agent": "Agent 04: Evidence Investigator",
+    "reasoning": "Executed 6 read-only connectors. Retrieved 6 records with exact source reference IDs; missing=[].",
+    "duration_ms": 56.48
+  },
+  {
+    "step": 5,
+    "agent": "Agent 05: Timeline Reconstructor",
+    "reasoning": "Ordered telemetry chronologically without assuming earliest correlated event is automatically root cause.",
+    "duration_ms": 0.04
+  },
+  {
+    "step": 6,
+    "agent": "Agent 06: Dependency Analyst",
+    "reasoning": "Mapped service dependencies and differentiated CONFIRMED topology edges from INFERRED trace relationships.",
+    "duration_ms": 6.12
+  },
+  {
+    "step": 7,
+    "agent": "Agent 07: Root Cause Intelligence",
+    "reasoning": "Completed Hypothesis Tournament; calibrated confidence=0.932 (HIGH).",
+    "duration_ms": 0.34
+  },
+  {
+    "step": 8,
+    "agent": "Agent 08: Evidence Validator",
+    "reasoning": "All 5 factual citations verified against retrieved records; 0 contradictory item(s) accounted for.",
+    "duration_ms": 0.06
+  },
+  {
+    "step": 9,
+    "agent": "Agent 09: Remediation Advisor",
+    "reasoning": "Generated advisory-only remediation plan, risk evaluation, validation steps, and rollback considerations.",
+    "duration_ms": 0.09
+  },
+  {
+    "step": 10,
+    "agent": "Agent 10: Approval Package Generator",
+    "reasoning": "Compiled human-approval package PKG-3E7659A6A6 with zero operational execution hooks.",
+    "duration_ms": 0.21
+  }
+]

@@ -1,0 +1,139 @@
+{
+  "package_id": "PKG-3E7659A6A6",
+  "package_version": 1,
+  "incident_id": "INC-9AFF0062",
+  "investigation_id": "INV-564F112A01",
+  "incident_summary": "Upstream Order Event Schema Evolution Breakage",
+  "failure_classification": "schema_mismatch",
+  "severity": "CRITICAL",
+  "affected_services": [
+    "order-etl-validator"
+  ],
+  "probable_root_cause": "Deployment (sha-889b134): checkout-order-producer deployed v4.18.0 renaming field total_amount_cents (INT64) to gross_total (STRING) -> resulted in [SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total'.",
+  "causal_explanation": "Diagnosis status: CONFIRMED. Calibrated confidence: 0.932 (HIGH). Cited evidence: [EV-006] Deployment (sha-889b134): checkout-order-producer deployed v4.18.0 renaming field total_amount_cents (INT64) to gross_total (STRING) | [EV-001] [SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total' | [EV-002] [SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total' | [EV-003] [SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total' | [EV-004] Metric schema_validation_error_rate_pct reached 47.8 (baseline ~0.2; Z=190.37)",
+  "diagnosis_status": "CONFIRMED",
+  "evidence_references": [
+    {
+      "evidence_id": "EV-001",
+      "source_type": "log",
+      "source_name": "opensearch_readonly [SIMULATED]",
+      "reference_id": "EVT-4E1AC9AFF00E",
+      "timestamp": "2026-12-22T10:46:41.652383",
+      "summary": "[SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total'",
+      "relevance": "supporting",
+      "integrity_status": "verified"
+    },
+    {
+      "evidence_id": "EV-002",
+      "source_type": "log",
+      "source_name": "opensearch_readonly [SIMULATED]",
+      "reference_id": "EVT-9B02599D4018",
+      "timestamp": "2026-12-22T10:45:36.652383",
+      "summary": "[SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total'",
+      "relevance": "supporting",
+      "integrity_status": "verified"
+    },
+    {
+      "evidence_id": "EV-003",
+      "source_type": "log",
+      "source_name": "opensearch_readonly [SIMULATED]",
+      "reference_id": "EVT-E66575D3BA77",
+      "timestamp": "2026-12-22T10:44:06.652383",
+      "summary": "[SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total'",
+      "relevance": "supporting",
+      "integrity_status": "verified"
+    },
+    {
+      "evidence_id": "EV-004",
+      "source_type": "metric",
+      "source_name": "prometheus_readonly [SIMULATED]",
+      "reference_id": "EVT-A66199426FAF",
+      "timestamp": "2026-12-22T10:47:06.652383",
+      "summary": "Metric schema_validation_error_rate_pct reached 47.8 (baseline ~0.2; Z=190.37)",
+      "relevance": "supporting",
+      "integrity_status": "verified"
+    },
+    {
+      "evidence_id": "EV-005",
+      "source_type": "trace",
+      "source_name": "opentelemetry_readonly [SIMULATED]",
+      "reference_id": "EVT-84BFE901C873",
+      "timestamp": "2026-12-22T10:46:21.652383",
+      "summary": "Span order-etl-validator.avro_deserializer status=ERROR duration=1840.0ms target=warehouse-orders-mart",
+      "relevance": "supporting",
+      "integrity_status": "verified"
+    },
+    {
+      "evidence_id": "EV-006",
+      "source_type": "deployment",
+      "source_name": "deployment_metadata_readonly [SIMULATED]",
+      "reference_id": "EVT-633EEF033089",
+      "timestamp": "2026-12-22T10:42:06.652383",
+      "summary": "Deployment (sha-889b134): checkout-order-producer deployed v4.18.0 renaming field total_amount_cents (INT64) to gross_total (STRING)",
+      "relevance": "supporting",
+      "integrity_status": "verified"
+    }
+  ],
+  "contradictory_evidence": [],
+  "confidence_assessment": {
+    "overall_score": 0.932,
+    "classification": "HIGH",
+    "evidence_quality_score": 1.0,
+    "source_reliability_score": 1.0,
+    "temporal_consistency_score": 1.0,
+    "metric_relationship_score": 1.0,
+    "trace_relationship_score": 0.88,
+    "dependency_consistency_score": 1.0,
+    "historical_consistency_score": 0.5,
+    "contradiction_penalty": 0.0,
+    "uncertainty_notes": [],
+    "formula_version": "confidence-calibrated-v1.0",
+    "weights": {
+      "evidence_quality": 0.2,
+      "source_reliability": 0.1,
+      "temporal_consistency": 0.2,
+      "metric_relationship": 0.15,
+      "trace_relationship": 0.15,
+      "dependency_consistency": 0.1,
+      "historical_consistency": 0.1
+    }
+  },
+  "missing_information": [],
+  "remediation_recommendation": "Enforce backward-compatible schema registry contract (dual-write or alias legacy field) in producer or revert breaking producer rollout.",
+  "expected_outcome": "Schema validation errors drop to 0% and ETL order ingestion resumes.",
+  "technical_risks": [
+    "Downstream warehouse models may require backfill for records quarantined in dead-letter topic."
+  ],
+  "business_impact": "Restores revenue ledger and order mart synchronization.",
+  "prerequisites": [
+    "Inspect dead-letter queue volume.",
+    "Coordinate schema contract version with upstream producer owners."
+  ],
+  "validation_procedure": [
+    "Verify schema_validation_error_rate_pct returns below 0.5%.",
+    "Run read-only row count reconciliation on warehouse mart."
+  ],
+  "rollback_procedure": [
+    "Roll back producer release tag via standard CD pipeline if compatibility shim fails."
+  ],
+  "human_approval_requirement": {
+    "required": true,
+    "allowed_decisions": [
+      "APPROVE",
+      "REJECT",
+      "REQUEST_MORE_INVESTIGATION"
+    ],
+    "auto_execution_permitted": false,
+    "advisory_notice": "SEYONEX AI is strictly read-only. Approval records human authorization only and never executes remediation."
+  },
+  "model_identifier": "seyonex-analytical-orchestrator",
+  "model_version": "1.0.0-evidence-grounded",
+  "prompt_version": "seyonex-prompts-v1.0.0",
+  "tool_call_records": {
+    "total_read_only_tool_calls": 8,
+    "access_mode": "READ_ONLY",
+    "reasoning_steps": 9
+  },
+  "investigation_timestamp": "2026-12-22T10:47:07.193443+00:00",
+  "data_origin": "SIMULATED"
+}

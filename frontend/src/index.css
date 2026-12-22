@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background: radial-gradient(circle at 15% 10%, #0c1838 0%, #040814 55%, #02050d 100%);
+    color: #ffffff;
+    min-height: 100vh;
+  }
+}
+
+.glass-panel {
+  background: linear-gradient(145deg, rgba(12, 24, 56, 0.78), rgba(7, 14, 35, 0.88));
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(34, 211, 238, 0.16);
+}
+
+.glass-panel-hover:hover {
+  border-color: rgba(34, 211, 238, 0.42);
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.12);
+}
+
+/* React Flow dark theme adjustments */
+.react-flow__controls button {
+  background-color: #0c1838 !important;
+  color: #e2e8f0 !important;
+  border-bottom: 1px solid rgba(34, 211, 238, 0.2) !important;
+}
+
+.react-flow__minimap {
+  background-color: #070e23 !important;
+  border: 1px solid rgba(34, 211, 238, 0.2) !important;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #040814;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1c356c;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #22d3ee;
+}
