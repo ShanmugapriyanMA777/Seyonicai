@@ -1,7 +1,13 @@
 import axios from 'axios';
 
+const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || '')
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/api\/v1$/, '');
+const API_BASE_URL = API_ORIGIN ? `${API_ORIGIN}/api/v1` : '/api/v1';
+
 const client = axios.create({
-  baseURL: '/api/v1',
+  baseURL: API_BASE_URL,
   timeout: 45000,
 });
 
@@ -37,7 +43,7 @@ export const api = {
   recordApprovalDecision: (packageId, payload) =>
     client.post(`/approval-packages/${packageId}/decision`, payload).then((r) => r.data),
   getExportUrl: (incidentId, format) =>
-    `/api/v1/incidents/${encodeURIComponent(incidentId)}/approval-package/export?format=${encodeURIComponent(format)}`,
+    `${API_BASE_URL}/incidents/${encodeURIComponent(incidentId)}/approval-package/export?format=${encodeURIComponent(format)}`,
   getScenarios: () => client.get('/scenarios').then((r) => r.data),
   runScenario: (scenarioId, payload) =>
     client.post(`/scenarios/${scenarioId}/run`, payload || {}).then((r) => r.data),
@@ -47,8 +53,13 @@ export const api = {
 };
 
 export function createLiveSocket(onMessage, onStatus) {
-  const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-  const wsUrl = `${protocol}://${window.location.host}/ws/live`;
+  let wsUrl;
+  if (API_ORIGIN && /^https?:\/\//i.test(API_ORIGIN)) {
+    wsUrl = `${API_ORIGIN.replace(/^http/i, 'ws')}/ws/live`;
+  } else {
+    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    wsUrl = `${protocol}://${window.location.host}/ws/live`;
+  }
   const ws = new WebSocket(wsUrl);
   ws.onopen = () => onStatus && onStatus('CONNECTED');
   ws.onclose = () => onStatus && onStatus('DISCONNECTED');
