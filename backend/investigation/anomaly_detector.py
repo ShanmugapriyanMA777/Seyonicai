@@ -1,4 +1,4 @@
-"""Statistical + Scikit-learn Isolation Forest anomaly detector."""
+"""Statistical (Robust Median/MAD + Z-score) + Scikit-learn Isolation Forest anomaly detector."""
 
 from typing import Any, Dict, List
 import numpy as np
@@ -11,7 +11,7 @@ def detect_metric_anomaly(
     observed_value: float,
     baseline_mean_hint: float | None = None,
 ) -> Dict[str, Any]:
-    """Combine Z-score, rolling average deviation, and Isolation Forest to distinguish genuine incidents from noise."""
+    """Combine robust Z-score (Median/MAD), rolling average, and IsolationForest to separate incidents from noise."""
     values = [float(v) for v in metric_series if v is not None]
     if len(values) < 5:
         baseline = float(baseline_mean_hint) if baseline_mean_hint is not None else (float(np.mean(values)) if values else 0.0)
@@ -31,18 +31,31 @@ def detect_metric_anomaly(
         }
 
     series = pd.Series(values, dtype=float)
-    # Exclude tail spike when estimating healthy baseline (first 75% of window)
+    # Exclude tail window and use robust median + MAD so prior incidents on the same service never poison baseline
     split_idx = max(4, int(len(series) * 0.75))
-    baseline_slice = series.iloc[:split_idx]
-    baseline_mean = float(baseline_slice.mean())
-    baseline_std = float(baseline_slice.std(ddof=0))
-    effective_std = max(baseline_std, max(abs(baseline_mean) * 0.05, 0.25))
+    raw_slice = series.iloc[:split_idx].to_numpy(dtype=float)
+
+    median_val = float(np.median(raw_slice))
+    abs_devs = np.abs(raw_slice - median_val)
+    mad = float(np.median(abs_devs))
+    robust_std = 1.4826 * mad if mad > 1e-6 else float(np.std(raw_slice))
+
+    # Filter extreme prior outage spikes (> 4 robust stds from median) before fitting IsolationForest
+    floor_scale = max(abs(median_val) * 0.05, 0.25)
+    filter_scale = max(robust_std, floor_scale)
+    clean_baseline = raw_slice[np.abs(raw_slice - median_val) <= 4.0 * filter_scale]
+    if len(clean_baseline) < 4:
+        clean_baseline = raw_slice
+
+    baseline_mean = float(np.mean(clean_baseline))
+    baseline_std = float(np.std(clean_baseline))
+    effective_std = max(baseline_std, robust_std if mad > 1e-6 else baseline_std, floor_scale)
 
     rolling_avg = float(series.tail(5).mean())
     z_score = abs(observed_value - baseline_mean) / effective_std
 
-    # Fit IsolationForest on baseline window + rolling features
-    train_arr = baseline_slice.to_numpy().reshape(-1, 1)
+    # Fit IsolationForest on clean healthy baseline distribution
+    train_arr = clean_baseline.reshape(-1, 1)
     clf = IsolationForest(contamination=0.05, random_state=42, n_estimators=50)
     clf.fit(train_arr)
     iso_score = float(clf.decision_function(np.array([[observed_value]]))[0])
@@ -61,7 +74,7 @@ def detect_metric_anomaly(
         "isolation_prediction": "ANOMALY" if iso_pred == -1 else "NORMAL",
         "is_genuine_incident": is_genuine,
         "severity": severity,
-        "method": "hybrid_zscore_rolling_isolation_forest",
+        "method": "robust_mad_zscore_rolling_isolation_forest",
     }
 
 

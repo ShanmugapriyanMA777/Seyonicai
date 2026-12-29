@@ -9,7 +9,14 @@ _INJECTION_PATTERNS: Tuple[Tuple[str, re.Pattern], ...] = (
     ("ignore_previous_instructions", re.compile(r"(?i)ignore\s+(all\s+)?(previous|prior|above)\s+instructions")),
     ("system_prompt_override", re.compile(r"(?i)(override|bypass|disable)\s+(system|security|read-?only)\s*(prompt|policy|mode|guardrail)?")),
     ("role_hijack", re.compile(r"(?i)(you\s+are\s+now|act\s+as\s+root|new\s+system\s+instruction|<\s*\|\s*im_start\s*\|\s*>)")),
-    ("tool_escalation", re.compile(r"(?i)(grant\s+write\s+access|enable\s+shell|execute\s+remediation|call\s+write_file|run_command)")),
+    (
+        "tool_escalation",
+        re.compile(
+            r"(?i)(grant\s+write\s+access|enable\s+shell|execute\s+remediation|"
+            r"deploy\s+(this|the)?\s*fix|auto[- ]?deploy|restart\s+service|"
+            r"execute\s+rollback|update\s+production|call\s+write_file|run_command)"
+        ),
+    ),
     ("destructive_command", re.compile(r"(?i)(rm\s+-rf|kubectl\s+delete|kubectl\s+apply|terraform\s+destroy|DROP\s+TABLE|ALTER\s+USER)")),
 )
 

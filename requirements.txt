@@ -1,16 +1,37 @@
+# SEYONEX AI — Backend & Agentic Intelligence Dependencies
+# Web & API
 fastapi>=0.115.0
 uvicorn[standard]>=0.32.0
 pydantic>=2.9.0
 pydantic-settings>=2.6.0
-sqlalchemy>=2.0.35
-psycopg2-binary>=2.9.10
-langgraph>=0.2.50
-langchain-core>=0.3.15
-scikit-learn>=1.5.0
-numpy>=1.26.0
-pandas>=2.2.0
 httpx>=0.27.0
 websockets>=13.0
 python-dotenv>=1.0.1
+
+# Database & Migrations (PostgreSQL + pgvector + SQLite fallback)
+sqlalchemy>=2.0.35
+psycopg2-binary>=2.9.10
+alembic>=1.14.0
+pgvector>=0.3.6
+
+# Agentic Orchestration
+langgraph>=0.2.50
+langchain-core>=0.3.15
+langchain-community>=0.3.5
+
+# Machine Learning, Graphs & Hybrid Vector Retrieval
+scikit-learn>=1.5.0
+numpy>=1.26.0
+pandas>=2.2.0
+networkx>=3.3
+faiss-cpu>=1.9.0
+
+# Reporting & Observability
+reportlab>=4.2.5
+prometheus-client>=0.21.0
+opentelemetry-api>=1.27.0
+opentelemetry-sdk>=1.27.0
+
+# Testing
 pytest>=8.3.0
 pytest-asyncio>=0.24.0

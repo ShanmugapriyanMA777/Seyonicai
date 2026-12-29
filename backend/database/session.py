@@ -1,8 +1,9 @@
-"""Database engine, session management, and initial reference data seeding."""
+"""Database engine, session management, DB health checks, and reference data seeding."""
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from sqlalchemy import create_engine, event
+from typing import Any, Dict
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker, Session
 
 from backend.config import get_settings
@@ -16,7 +17,7 @@ from backend.database.models import (
 
 settings = get_settings()
 
-connect_args = {}
+connect_args: Dict[str, Any] = {}
 if settings.DATABASE_URL.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
 
@@ -58,8 +59,42 @@ def db_session() -> Session:
         db.close()
 
 
+def check_db_health(db: Session | None = None) -> Dict[str, Any]:
+    """Run a live read-only SELECT 1 database connectivity & pgvector check."""
+    own_session = db is None
+    sess = SessionLocal() if own_session else db
+    try:
+        sess.execute(text("SELECT 1"))
+        dialect = sess.bind.dialect.name if sess.bind is not None else settings.database_backend
+        pgvector_enabled = False
+        if dialect == "postgresql":
+            row = sess.execute(
+                text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")
+            ).scalar()
+            pgvector_enabled = bool(row)
+        return {
+            "status": "HEALTHY",
+            "dialect": dialect,
+            "pgvector_enabled": pgvector_enabled,
+            "read_only_constraints": True,
+        }
+    except Exception as exc:
+        return {
+            "status": "UNHEALTHY",
+            "dialect": settings.database_backend,
+            "pgvector_enabled": False,
+            "error": str(exc),
+        }
+    finally:
+        if own_session:
+            sess.close()
+
+
 def init_db() -> None:
-    """Create tables and seed default RBAC roles, users, model registry, and read-only data sources."""
+    """Create tables if needed and seed default RBAC roles, users, model registry, and read-only data sources."""
+    if settings.database_backend == "postgresql":
+        with engine.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(bind=engine)
     with db_session() as db:
         if db.query(Role).count() == 0:
@@ -72,12 +107,13 @@ def init_db() -> None:
                         "trigger:investigation",
                         "record:approval_decision",
                         "read:audit",
+                        "read:security_policy",
                     ],
                     read_only_enforced=True,
                 ),
                 Role(
                     name="INVESTIGATOR_VIEWER",
-                    permissions=["read:telemetry", "read:incidents", "read:audit"],
+                    permissions=["read:telemetry", "read:incidents", "trigger:investigation", "read:audit"],
                     read_only_enforced=True,
                 ),
                 Role(
@@ -93,14 +129,21 @@ def init_db() -> None:
                 User(
                     username="sre.lead",
                     email="sre.lead@seyonex.local",
-                    full_name="Arjun Mehta (Principal SRE)",
+                    full_name="Shanmugapriyan M A (Principal SRE)",
+                    role_id=roles[0].id,
+                    is_active=True,
+                ),
+                User(
+                    username="sre.architect",
+                    email="kiruthika@seyonex.local",
+                    full_name="Kiruthika S (Lead AI Architect)",
                     role_id=roles[0].id,
                     is_active=True,
                 ),
                 User(
                     username="sec.auditor",
                     email="sec.auditor@seyonex.local",
-                    full_name="Priya Nair (Security Architect)",
+                    full_name="Security Governance Auditor",
                     role_id=roles[2].id,
                     is_active=True,
                 ),
@@ -113,7 +156,7 @@ def init_db() -> None:
                     name="Synthetic Telemetry Simulator",
                     source_type="simulator",
                     mode="simulated",
-                    endpoint_masked="internal://telemetry-simulator/v1",
+                    endpoint_masked="internal://telemetry-simulator/v2",
                     is_read_only=True,
                     status="CONNECTED",
                     retention_days=settings.DATA_RETENTION_DAYS,
@@ -180,6 +223,7 @@ def init_db() -> None:
                         "evidence_grounded_reasoning": True,
                         "read_only_tools_only": True,
                         "prompt_injection_hardened": True,
+                        "vector_retrieval": settings.VECTOR_BACKEND,
                     },
                 )
             )

@@ -1,7 +1,8 @@
-"""Non-negotiable read-only enforcement, secret masking, and tool/SQL allowlisting."""
+"""Non-negotiable read-only enforcement, secret masking, safe payload validation, and tool/SQL allowlisting."""
 
 import re
 from typing import Any, Dict, FrozenSet, Tuple
+
 
 class ReadOnlyPolicyError(PermissionError):
     """Raised whenever an operation attempts to violate SEYONEX read-only boundaries."""
@@ -32,6 +33,8 @@ PROHIBITED_ACTION_KEYWORDS: FrozenSet[str] = frozenset({
     "chown",
     "grant_permission",
     "revoke_permission",
+    "execute_rollback",
+    "execute_remediation",
 })
 
 ALLOWED_TOOL_NAMES: FrozenSet[str] = frozenset({
@@ -40,6 +43,7 @@ ALLOWED_TOOL_NAMES: FrozenSet[str] = frozenset({
     "query_traces_readonly",
     "inspect_config_readonly",
     "inspect_deployments_readonly",
+    "inspect_schema_metadata_readonly",
     "search_historical_incidents_readonly",
     "inspect_service_dependencies_readonly",
     "execute_select_query_readonly",
@@ -52,9 +56,10 @@ _SQL_FORBIDDEN_RE = re.compile(
 
 _SECRET_PATTERNS: Tuple[Tuple[re.Pattern, str], ...] = (
     (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9\-._~+/]+=*"), r"\1[REDACTED_TOKEN]"),
-    (re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|client_secret)\s*[:=]\s*['\"]?([A-Za-z0-9_\-./+=]{6,})['\"]?"), r"\1=[REDACTED]"),
+    (re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|client_secret|access_token)\s*[:=]\s*['\"]?([A-Za-z0-9_\-./+=]{6,})['\"]?"), r"\1=[REDACTED]"),
     (re.compile(r"\bAIza[0-9A-Za-z\-_]{20,}\b"), "[REDACTED_GCP_KEY]"),
-    (re.compile(r"\bsk-[A-Za-z0-9]{16,}\b"), "[REDACTED_API_KEY]"),
+    (re.compile(r"\bsk-[A-Za-z0-9_\-]{12,}\b"), "[REDACTED_API_KEY]"),
+    (re.compile(r"\bghp_[A-Za-z0-9]{20,}\b"), "[REDACTED_GITHUB_TOKEN]"),
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED_AWS_KEY]"),
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"), "[REDACTED_PRIVATE_KEY]"),
 )
@@ -71,7 +76,6 @@ def validate_sql_select_only(sql: str) -> str:
     cleaned = sql.strip()
     if not cleaned:
         raise ReadOnlyPolicyError("Empty SQL query rejected.")
-    # Reject stacked queries
     stripped_trailing = cleaned.rstrip(";").strip()
     if ";" in stripped_trailing:
         raise ReadOnlyPolicyError("Stacked SQL statements are prohibited in read-only mode.")
@@ -102,7 +106,6 @@ def validate_tool_read_only(tool_name: str, access_level: str, args: Dict[str, A
         serialized = str(args).lower()
         for keyword in PROHIBITED_ACTION_KEYWORDS:
             if re.search(rf"\b{re.escape(keyword)}\b", serialized):
-                # Allow benign descriptive words inside filter strings only if not an action verb field
                 if any(k in {"action", "operation", "command", "method", "mutation"} for k in args.keys()):
                     raise ReadOnlyPolicyError(
                         f"Prohibited operational keyword '{keyword}' detected in tool invocation."
@@ -143,5 +146,5 @@ def get_readonly_policy_status() -> Dict[str, Any]:
         "prohibited_actions": sorted(PROHIBITED_ACTION_KEYWORDS),
         "prompt_injection_defense": "ACTIVE",
         "secret_and_pii_masking": "ACTIVE",
-        "database_execution_constraint": "ck_approval_never_executes (executed_remediation = 0)",
+        "database_execution_constraint": "ck_approval_never_executes (executed_remediation = false)",
     }

@@ -1,25 +1,136 @@
 {
-  "package_id": "PKG-3E7659A6A6",
+  "package_id": "PKG-FE93E9201C",
   "package_version": 1,
-  "incident_id": "INC-9AFF0062",
-  "investigation_id": "INV-564F112A01",
-  "incident_summary": "Upstream Order Event Schema Evolution Breakage",
-  "failure_classification": "schema_mismatch",
+  "incident_id": "SEY-INC-4DE611",
+  "investigation_id": "INV-724EE34FF4",
+  "status": "PENDING_HUMAN_APPROVAL",
   "severity": "CRITICAL",
+  "failure_domain": "SCHEMA_MISMATCH",
+  "failure_classification": "schema_mismatch",
+  "incident_summary": "Primary Demo: Upstream Schema Change Failure (customer_segment -> customer_tier)",
   "affected_services": [
-    "order-etl-validator"
+    "analytics-warehouse-mart",
+    "crm-customer-schema-producer",
+    "crm-source-db",
+    "customer-etl-pipeline",
+    "customer-profile-api",
+    "exec-kpi-dashboard"
   ],
-  "probable_root_cause": "Deployment (sha-889b134): checkout-order-producer deployed v4.18.0 renaming field total_amount_cents (INT64) to gross_total (STRING) -> resulted in [SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total'.",
-  "causal_explanation": "Diagnosis status: CONFIRMED. Calibrated confidence: 0.932 (HIGH). Cited evidence: [EV-006] Deployment (sha-889b134): checkout-order-producer deployed v4.18.0 renaming field total_amount_cents (INT64) to gross_total (STRING) | [EV-001] [SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total' | [EV-002] [SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total' | [EV-003] [SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total' | [EV-004] Metric schema_validation_error_rate_pct reached 47.8 (baseline ~0.2; Z=190.37)",
+  "root_cause": {
+    "status": "CONFIRMED",
+    "description": "Schema diff on crm.customer_profile_event: removed/renamed 'customer_segment' -> 'customer_tier' (v3.2.0); stale consumer ref in customer-etl-pipeline.sql/transform_customer_profile -> resulted in [SCHEMA_CONTRACT_VIOLATION_422] Data contract schema mismatch: downstream transformation customer-etl-pipeline references stale field 'customer_segment' missing from upstream schema (renamed to 'customer_tier').",
+    "confidence": 0.932,
+    "confidence_classification": "HIGH",
+    "evidence_ids": [
+      "EV-006",
+      "EV-007",
+      "EV-001",
+      "EV-002",
+      "EV-003",
+      "EV-004"
+    ],
+    "causal_chain": [
+      {
+        "step": "1",
+        "stage": "Upstream Schema Change",
+        "detail": "Schema diff on crm.customer_profile_event: removed/renamed 'customer_segment' -> 'customer_tier' (v3.2.0); stale consumer ref in customer-etl-pipeline.sql/transform_customer_profile",
+        "evidence_id": "EV-006"
+      },
+      {
+        "step": "2",
+        "stage": "Change / Deployment Event",
+        "detail": "Deployment (sha-087f3c6): crm-customer-schema-producer deployed v3.2.0 renaming schema field 'customer_segment' to 'customer_tier'",
+        "evidence_id": "EV-007"
+      },
+      {
+        "step": "3",
+        "stage": "Transformation / Runtime Fault",
+        "detail": "[SCHEMA_CONTRACT_VIOLATION_422] Data contract schema mismatch: downstream transformation customer-etl-pipeline references stale field 'customer_segment' missing from upstream schema (renamed to 'customer_tier')",
+        "evidence_id": "EV-001"
+      },
+      {
+        "step": "4",
+        "stage": "Service Outage / Metric Spike",
+        "detail": "Metric schema_validation_error_rate_pct reached 62.4 (baseline ~0.15; Z=248.932)",
+        "evidence_id": "EV-004"
+      },
+      {
+        "step": "5",
+        "stage": "Downstream Propagation",
+        "detail": "Downstream services impacted: analytics-warehouse-mart, customer-profile-api, exec-kpi-dashboard",
+        "evidence_id": "DEP-GRAPH"
+      }
+    ]
+  },
+  "probable_root_cause": "Schema diff on crm.customer_profile_event: removed/renamed 'customer_segment' -> 'customer_tier' (v3.2.0); stale consumer ref in customer-etl-pipeline.sql/transform_customer_profile -> resulted in [SCHEMA_CONTRACT_VIOLATION_422] Data contract schema mismatch: downstream transformation customer-etl-pipeline references stale field 'customer_segment' missing from upstream schema (renamed to 'customer_tier').",
+  "causal_explanation": "Diagnosis status: CONFIRMED. Calibrated confidence: 0.932 (HIGH). Cited evidence: [EV-006] Schema diff on crm.customer_profile_event: removed/renamed 'customer_segment' -> 'customer_tier' (v3.2.0); stale consumer ref in customer-etl-pipeline.sql/transform_customer_profile | [EV-007] Deployment (sha-087f3c6): crm-customer-schema-producer deployed v3.2.0 renaming schema field 'customer_segment' to 'customer_tier' | [EV-001] [SCHEMA_CONTRACT_VIOLATION_422] Data contract schema mismatch: downstream transformation customer-etl-pipeline references stale field 'customer_segment' missing from upstream schema (renamed to 'customer_tier') | [EV-002] [SCHEMA_CONTRACT_VIOLATION_422] Data contract schema mismatch: downstream transformation customer-etl-pipeline references stale field 'customer_segment' missing from upstream schema (renamed to 'customer_tier') | [EV-003] [SCHEMA_CONTRACT_VIOLATION_422] Data contract schema mismatch: downstream transformation customer-etl-pipeline references stale field 'customer_segment' missing from upstream schema (renamed to 'customer_tier') | [EV-004] Metric schema_validation_error_rate_pct reached 62.4 (baseline ~0.15; Z=248.932)",
   "diagnosis_status": "CONFIRMED",
+  "recommended_action": {
+    "description": "Review semantic mapping between 'customer_segment' and 'customer_tier' and update downstream transformation (customer-etl-pipeline.sql/transform_customer_profile) via reviewed Git PR (or add compatibility alias).",
+    "technical_explanation": "Verified schema metadata (EV-006) shows upstream renamed 'customer_segment' -> 'customer_tier', leaving downstream transformation references stale.",
+    "preconditions": [
+      "Inspect dead-letter queue volume for quarantined records.",
+      "Coordinate contract version compatibility with upstream model owners."
+    ],
+    "execution_permitted": false
+  },
+  "remediation_recommendation": "Review semantic mapping between 'customer_segment' and 'customer_tier' and update downstream transformation (customer-etl-pipeline.sql/transform_customer_profile) via reviewed Git PR (or add compatibility alias).",
+  "risks": [
+    "Downstream warehouse models may require backfill for records quarantined during outage.",
+    "Downstream dashboards may cache stale schema fields until refreshed."
+  ],
+  "technical_risks": [
+    "Downstream warehouse models may require backfill for records quarantined during outage.",
+    "Downstream dashboards may cache stale schema fields until refreshed."
+  ],
+  "risk_severity": "HIGH",
+  "expected_impact": [
+    "Schema validation failures drop to 0%",
+    "ETL pipeline and warehouse sync resume normally"
+  ],
+  "expected_outcome": "Schema validation failures drop to 0%; ETL pipeline and warehouse sync resume normally",
+  "business_impact": "Restores downstream warehouse mart and revenue/customer analytics freshness.",
+  "prerequisites": [
+    "Inspect dead-letter queue volume for quarantined records.",
+    "Coordinate contract version compatibility with upstream model owners."
+  ],
+  "validation_plan": [
+    "Run dry-run schema validation against staging sample payloads.",
+    "Verify schema_validation_error_rate_pct returns below 0.5%.",
+    "Run read-only row count reconciliation on warehouse mart."
+  ],
+  "validation_procedure": [
+    "Run dry-run schema validation against staging sample payloads.",
+    "Verify schema_validation_error_rate_pct returns below 0.5%.",
+    "Run read-only row count reconciliation on warehouse mart."
+  ],
+  "success_criteria": [
+    "schema_validation_error_rate_pct < 0.5% for 15 minutes",
+    "0 SCHEMA_CONTRACT_VIOLATION errors in logs",
+    "Warehouse row count matches upstream count"
+  ],
+  "rollback_plan": [
+    "Roll back producer schema release tag or revert downstream transform PR via standard CD/GitOps workflow if compatibility shim fails."
+  ],
+  "rollback_procedure": [
+    "Roll back producer schema release tag or revert downstream transform PR via standard CD/GitOps workflow if compatibility shim fails."
+  ],
+  "rollback_triggers": [
+    "Validation error rate remains > 1% after update",
+    "New downstream NULL spikes appear in dependent warehouse tables"
+  ],
+  "missing_information": [],
   "evidence_references": [
     {
       "evidence_id": "EV-001",
       "source_type": "log",
       "source_name": "opensearch_readonly [SIMULATED]",
-      "reference_id": "EVT-4E1AC9AFF00E",
-      "timestamp": "2026-12-22T10:46:41.652383",
-      "summary": "[SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total'",
+      "reference_id": "EVT-B97F76142CEF",
+      "content_hash": "3fe74ee2657011fa7d603ae851aa285f6983ecb4bf4fb96801dfe45f6add3c44",
+      "collection_method": "query_logs_readonly (OpenSearch GET / SELECT)",
+      "trust_classification": "UNTRUSTED_SIMULATED_TELEMETRY",
+      "timestamp": "2026-12-29T12:57:21.314265",
+      "summary": "[SCHEMA_CONTRACT_VIOLATION_422] Data contract schema mismatch: downstream transformation customer-etl-pipeline references stale field 'customer_segment' missing from upstream schema (renamed to 'customer_tier')",
       "relevance": "supporting",
       "integrity_status": "verified"
     },
@@ -27,9 +138,12 @@
       "evidence_id": "EV-002",
       "source_type": "log",
       "source_name": "opensearch_readonly [SIMULATED]",
-      "reference_id": "EVT-9B02599D4018",
-      "timestamp": "2026-12-22T10:45:36.652383",
-      "summary": "[SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total'",
+      "reference_id": "EVT-0BE022111BBB",
+      "content_hash": "4585ce75d03a9aa50495b511ff42a02a7db3a408b10ac902416eb3379465ac5a",
+      "collection_method": "query_logs_readonly (OpenSearch GET / SELECT)",
+      "trust_classification": "UNTRUSTED_SIMULATED_TELEMETRY",
+      "timestamp": "2026-12-29T12:56:16.314265",
+      "summary": "[SCHEMA_CONTRACT_VIOLATION_422] Data contract schema mismatch: downstream transformation customer-etl-pipeline references stale field 'customer_segment' missing from upstream schema (renamed to 'customer_tier')",
       "relevance": "supporting",
       "integrity_status": "verified"
     },
@@ -37,9 +151,12 @@
       "evidence_id": "EV-003",
       "source_type": "log",
       "source_name": "opensearch_readonly [SIMULATED]",
-      "reference_id": "EVT-E66575D3BA77",
-      "timestamp": "2026-12-22T10:44:06.652383",
-      "summary": "[SCHEMA_CONTRACT_VIOLATION_422] Data contract violation: expected required INT64 field 'total_amount_cents' missing; received unexpected string 'gross_total'",
+      "reference_id": "EVT-F8DA458172F0",
+      "content_hash": "030ab1b09a42af2e75adc1546488b0b4495aa2580d771fe8a4c894f7b3f2750f",
+      "collection_method": "query_logs_readonly (OpenSearch GET / SELECT)",
+      "trust_classification": "UNTRUSTED_SIMULATED_TELEMETRY",
+      "timestamp": "2026-12-29T12:54:46.314265",
+      "summary": "[SCHEMA_CONTRACT_VIOLATION_422] Data contract schema mismatch: downstream transformation customer-etl-pipeline references stale field 'customer_segment' missing from upstream schema (renamed to 'customer_tier')",
       "relevance": "supporting",
       "integrity_status": "verified"
     },
@@ -47,9 +164,12 @@
       "evidence_id": "EV-004",
       "source_type": "metric",
       "source_name": "prometheus_readonly [SIMULATED]",
-      "reference_id": "EVT-A66199426FAF",
-      "timestamp": "2026-12-22T10:47:06.652383",
-      "summary": "Metric schema_validation_error_rate_pct reached 47.8 (baseline ~0.2; Z=190.37)",
+      "reference_id": "EVT-487B2F29706A",
+      "content_hash": "60f07b4255f134d8e41eaa945a1f754ba49f4f52eaea3e1effff6bc756527072",
+      "collection_method": "query_metrics_readonly (Prometheus GET / SELECT)",
+      "trust_classification": "UNTRUSTED_SIMULATED_TELEMETRY",
+      "timestamp": "2026-12-29T12:57:46.314265",
+      "summary": "Metric schema_validation_error_rate_pct reached 62.4 (baseline ~0.15; Z=248.932)",
       "relevance": "supporting",
       "integrity_status": "verified"
     },
@@ -57,19 +177,38 @@
       "evidence_id": "EV-005",
       "source_type": "trace",
       "source_name": "opentelemetry_readonly [SIMULATED]",
-      "reference_id": "EVT-84BFE901C873",
-      "timestamp": "2026-12-22T10:46:21.652383",
-      "summary": "Span order-etl-validator.avro_deserializer status=ERROR duration=1840.0ms target=warehouse-orders-mart",
+      "reference_id": "EVT-7CC3F5FF0FA8",
+      "content_hash": "45f418de33ec617c2a9d8f0a16ad268169d06b85187bd2cba115b34da2b1581d",
+      "collection_method": "query_traces_readonly (OpenTelemetry GET / SELECT)",
+      "trust_classification": "UNTRUSTED_SIMULATED_TELEMETRY",
+      "timestamp": "2026-12-29T12:57:01.314265",
+      "summary": "Span customer-etl-pipeline.transform_customer_profile status=ERROR duration=1840.0ms target=analytics-warehouse-mart",
       "relevance": "supporting",
       "integrity_status": "verified"
     },
     {
       "evidence_id": "EV-006",
+      "source_type": "schema",
+      "source_name": "schema_registry_readonly [SIMULATED]",
+      "reference_id": "EVT-688F6A7A51FD",
+      "content_hash": "bd5e56693b1a3a78c20bbd8aac447389a760b84196fcace800a15dc45977f8b3",
+      "collection_method": "inspect_schema_metadata_readonly (Schema Registry GET / SELECT)",
+      "trust_classification": "UNTRUSTED_SIMULATED_TELEMETRY",
+      "timestamp": "2026-12-29T12:52:16.314265",
+      "summary": "Schema diff on crm.customer_profile_event: removed/renamed 'customer_segment' -> 'customer_tier' (v3.2.0); stale consumer ref in customer-etl-pipeline.sql/transform_customer_profile",
+      "relevance": "supporting",
+      "integrity_status": "verified"
+    },
+    {
+      "evidence_id": "EV-007",
       "source_type": "deployment",
       "source_name": "deployment_metadata_readonly [SIMULATED]",
-      "reference_id": "EVT-633EEF033089",
-      "timestamp": "2026-12-22T10:42:06.652383",
-      "summary": "Deployment (sha-889b134): checkout-order-producer deployed v4.18.0 renaming field total_amount_cents (INT64) to gross_total (STRING)",
+      "reference_id": "EVT-04AF7608FAE3",
+      "content_hash": "659733d47d389040ff27554090434d3a12214e860a727520675555e9194bbeda",
+      "collection_method": "inspect_deployments_readonly (Release Metadata GET / SELECT)",
+      "trust_classification": "UNTRUSTED_SIMULATED_TELEMETRY",
+      "timestamp": "2026-12-29T12:52:46.314265",
+      "summary": "Deployment (sha-087f3c6): crm-customer-schema-producer deployed v3.2.0 renaming schema field 'customer_segment' to 'customer_tier'",
       "relevance": "supporting",
       "integrity_status": "verified"
     }
@@ -98,24 +237,13 @@
       "historical_consistency": 0.1
     }
   },
-  "missing_information": [],
-  "remediation_recommendation": "Enforce backward-compatible schema registry contract (dual-write or alias legacy field) in producer or revert breaking producer rollout.",
-  "expected_outcome": "Schema validation errors drop to 0% and ETL order ingestion resumes.",
-  "technical_risks": [
-    "Downstream warehouse models may require backfill for records quarantined in dead-letter topic."
-  ],
-  "business_impact": "Restores revenue ledger and order mart synchronization.",
-  "prerequisites": [
-    "Inspect dead-letter queue volume.",
-    "Coordinate schema contract version with upstream producer owners."
-  ],
-  "validation_procedure": [
-    "Verify schema_validation_error_rate_pct returns below 0.5%.",
-    "Run read-only row count reconciliation on warehouse mart."
-  ],
-  "rollback_procedure": [
-    "Roll back producer release tag via standard CD pipeline if compatibility shim fails."
-  ],
+  "approval": {
+    "status": "PENDING_HUMAN_APPROVAL",
+    "reviewer": null,
+    "decision": null,
+    "timestamp": null,
+    "comments": null
+  },
   "human_approval_requirement": {
     "required": true,
     "allowed_decisions": [
@@ -126,14 +254,16 @@
     "auto_execution_permitted": false,
     "advisory_notice": "SEYONEX AI is strictly read-only. Approval records human authorization only and never executes remediation."
   },
+  "execution_permitted": false,
   "model_identifier": "seyonex-analytical-orchestrator",
-  "model_version": "1.0.0-evidence-grounded",
-  "prompt_version": "seyonex-prompts-v1.0.0",
+  "model_version": "2.0.0-evidence-grounded",
+  "prompt_version": "seyonex-prompts-v2.0.0",
   "tool_call_records": {
-    "total_read_only_tool_calls": 8,
+    "total_read_only_tool_calls": 9,
     "access_mode": "READ_ONLY",
     "reasoning_steps": 9
   },
-  "investigation_timestamp": "2026-12-22T10:47:07.193443+00:00",
-  "data_origin": "SIMULATED"
+  "investigation_timestamp": "2026-12-29T12:57:46.658592+00:00",
+  "data_origin": "SIMULATED",
+  "team": "SEYONIC (KIRUTHIKA S, SHANMUGAPRIYAN M A)"
 }

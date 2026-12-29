@@ -2,61 +2,71 @@
   {
     "step": 1,
     "agent": "Agent 01: Signal Observer",
-    "reasoning": "Normalized inbound signal for service 'order-etl-validator' and quarantined untrusted message fields.",
-    "duration_ms": 1.31
+    "reasoning": "Normalized inbound signal for component 'customer-etl-pipeline', extracted timestamp 2026-12-29T12:57:46.314265+00:00, and quarantined untrusted text (0 injection pattern(s) neutralized).",
+    "duration_ms": 0.78,
+    "timestamp": "2026-12-29T12:57:46.438583+00:00"
   },
   {
     "step": 2,
     "agent": "Agent 02: Incident Detector",
-    "reasoning": "Evaluated 29 metric samples using Z-score (190.37) and IsolationForest (0.0). Classified as GENUINE INCIDENT.",
-    "duration_ms": 376.66
+    "reasoning": "Evaluated 29 metric samples using Z-score (248.932) and IsolationForest (-0.0101). Classified as GENUINE INCIDENT (schema_mismatch).",
+    "duration_ms": 158.27,
+    "timestamp": "2026-12-29T12:57:46.598309+00:00"
   },
   {
     "step": 3,
     "agent": "Agent 03: Hypothesis Generator",
-    "reasoning": "Formulated 4 competing hypotheses spanning change regression, dependency propagation, resource/env exhaustion, and null hypothesis.",
-    "duration_ms": 0.02
+    "reasoning": "Formulated 4 competing hypotheses spanning schema/change regression, dependency propagation, resource/env/data-quality exhaustion, and null hypothesis.",
+    "duration_ms": 0.02,
+    "timestamp": "2026-12-29T12:57:46.600007+00:00"
   },
   {
     "step": 4,
     "agent": "Agent 04: Evidence Investigator",
-    "reasoning": "Executed 6 read-only connectors. Retrieved 6 records with exact source reference IDs; missing=[].",
-    "duration_ms": 56.48
+    "reasoning": "Executed 7 read-only tools and hybrid FAISS+keyword search. Retrieved 7 SHA-256 hashed records (trust-classified as untrusted data); missing=[].",
+    "duration_ms": 40.54,
+    "timestamp": "2026-12-29T12:57:46.641543+00:00"
   },
   {
     "step": 5,
     "agent": "Agent 05: Timeline Reconstructor",
-    "reasoning": "Ordered telemetry chronologically without assuming earliest correlated event is automatically root cause.",
-    "duration_ms": 0.04
+    "reasoning": "Ordered schema/config changes, error logs, metric spikes, traces, and initial signal chronologically while separating temporal correlation from verified causation.",
+    "duration_ms": 0.04,
+    "timestamp": "2026-12-29T12:57:46.642895+00:00"
   },
   {
     "step": 6,
     "agent": "Agent 06: Dependency Analyst",
-    "reasoning": "Mapped service dependencies and differentiated CONFIRMED topology edges from INFERRED trace relationships.",
-    "duration_ms": 6.12
+    "reasoning": "Constructed directed dependency graph via NetworkX, traced upstream/downstream reachability, and strictly distinguished CONFIRMED_FAILURE (evidence-backed) from DOWNSTREAM_AFFECTED and UNKNOWN.",
+    "duration_ms": 9.84,
+    "timestamp": "2026-12-29T12:57:46.653778+00:00"
   },
   {
     "step": 7,
     "agent": "Agent 07: Root Cause Intelligence",
-    "reasoning": "Completed Hypothesis Tournament; calibrated confidence=0.932 (HIGH).",
-    "duration_ms": 0.34
+    "reasoning": "Completed Hypothesis Tournament across 4 hypotheses with calibrated confidence 0.932 (HIGH) and 5-step causal chain.",
+    "duration_ms": 0.19,
+    "timestamp": "2026-12-29T12:57:46.655194+00:00"
   },
   {
     "step": 8,
     "agent": "Agent 08: Evidence Validator",
-    "reasoning": "All 5 factual citations verified against retrieved records; 0 contradictory item(s) accounted for.",
-    "duration_ms": 0.06
+    "reasoning": "All 6 factual citations verified (SHA-256 hash verified=True); 0 contradictory item(s) accounted for.",
+    "duration_ms": 0.15,
+    "timestamp": "2026-12-29T12:57:46.656308+00:00"
   },
   {
     "step": 9,
     "agent": "Agent 09: Remediation Advisor",
-    "reasoning": "Generated advisory-only remediation plan, risk evaluation, validation steps, and rollback considerations.",
-    "duration_ms": 0.09
+    "reasoning": "Generated 12-part advisory remediation plan, risk/impact assessment, validation criteria, and rollback triggers.",
+    "duration_ms": 0.07,
+    "timestamp": "2026-12-29T12:57:46.657726+00:00"
   },
   {
     "step": 10,
     "agent": "Agent 10: Approval Package Generator",
-    "reasoning": "Compiled human-approval package PKG-3E7659A6A6 with zero operational execution hooks.",
-    "duration_ms": 0.21
+    "reasoning": "Compiled human-approval package PKG-FE93E9201C (JSON + Markdown + PDF-ready) with zero operational execution hooks.",
+    "duration_ms": 0.14,
+    "timestamp": "2026-12-29T12:57:46.658713+00:00"
   }
 ]

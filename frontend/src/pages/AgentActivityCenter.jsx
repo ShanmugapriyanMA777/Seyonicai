@@ -22,7 +22,7 @@ export default function AgentActivityCenter() {
           <GlassCard key={ag.agent_name} hover>
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Bot className="h-4 w-4 text-cyan-300" />
+                <Bot className="h-4 w-4 text-orange-400" />
                 <span className="text-sm font-bold text-white">{ag.agent_name}</span>
               </div>
               <StatusPill status={ag.last_status} />
@@ -38,7 +38,7 @@ export default function AgentActivityCenter() {
       </div>
 
       <GlassCard>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-cyan-300">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-orange-400">
           Recent Agent Execution Log
         </h2>
         <div className="overflow-x-auto">
@@ -56,7 +56,7 @@ export default function AgentActivityCenter() {
             <tbody className="divide-y divide-slate-800">
               {(data?.recent_executions || []).map((ex) => (
                 <tr key={ex.execution_id}>
-                  <td className="py-2 pr-4 font-mono text-cyan-300">{ex.investigation_id}</td>
+                  <td className="py-2 pr-4 font-mono text-orange-400">{ex.investigation_id}</td>
                   <td className="py-2 pr-4 font-mono text-slate-400">#{ex.step_order}</td>
                   <td className="py-2 pr-4 font-medium text-white">{ex.agent_name}</td>
                   <td className="py-2 pr-4 text-slate-300">{ex.output_summary}</td>

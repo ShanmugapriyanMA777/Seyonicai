@@ -1,32 +1,46 @@
 import axios from 'axios';
 
 const client = axios.create({
-  baseURL: '/api',
-  timeout: 30000,
+  baseURL: '/api/v1',
+  timeout: 45000,
 });
 
 export const api = {
+  getHealth: () => client.get('/health').then((r) => r.data),
+  getSettings: () => client.get('/settings').then((r) => r.data),
   getOverview: () => client.get('/dashboard/overview').then((r) => r.data),
   getLiveMonitoring: (serviceName) =>
     client.get('/monitoring/live', { params: serviceName ? { service_name: serviceName } : {} }).then((r) => r.data),
   getAnomalies: () => client.get('/anomalies').then((r) => r.data),
+  ingestSignal: (payload) => client.post('/signals', payload).then((r) => r.data),
+  createIncident: (payload) => client.post('/incidents', payload).then((r) => r.data),
   getIncidents: () => client.get('/incidents').then((r) => r.data),
   getIncidentDetail: (incidentId) => client.get(`/incidents/${incidentId}`).then((r) => r.data),
   investigateSignal: (payload) => client.post('/incidents/investigate', payload).then((r) => r.data),
+  investigateIncident: (incidentId, payload) =>
+    client.post(`/incidents/${incidentId}/investigate`, payload || {}).then((r) => r.data),
   getInvestigations: () => client.get('/investigations').then((r) => r.data),
   getInvestigationDetail: (invId) => client.get(`/investigations/${invId}`).then((r) => r.data),
-  getEvidence: (incidentId) => client.get(`/evidence/${incidentId}`).then((r) => r.data),
-  getRootCause: (incidentId) => client.get(`/root-cause/${incidentId}`).then((r) => r.data),
+  getEvidence: (incidentId) => client.get(`/incidents/${incidentId}/evidence`).then((r) => r.data),
+  getTimeline: (incidentId) => client.get(`/incidents/${incidentId}/timeline`).then((r) => r.data),
+  getHypotheses: (incidentId) => client.get(`/incidents/${incidentId}/hypotheses`).then((r) => r.data),
+  getRootCause: (incidentId) => client.get(`/incidents/${incidentId}/diagnosis`).then((r) => r.data),
+  getRecommendations: (incidentId) => client.get(`/incidents/${incidentId}/recommendations`).then((r) => r.data),
   getDependencies: (incidentId) =>
-    client.get('/dependencies', { params: incidentId ? { incident_id: incidentId } : {} }).then((r) => r.data),
+    client.get(incidentId ? `/incidents/${incidentId}/dependencies` : '/incidents/none/dependencies').then((r) => r.data),
   getAgentsStatus: () => client.get('/agents/status').then((r) => r.data),
   getReports: () => client.get('/reports').then((r) => r.data),
-  getSecurityAudit: () => client.get('/security/audit').then((r) => r.data),
+  getSecurityAudit: () => client.get('/audit').then((r) => r.data),
+  getIncidentAudit: (incidentId) => client.get(`/audit/${incidentId}`).then((r) => r.data),
   getReadOnlyStatus: () => client.get('/security/readonly-status').then((r) => r.data),
-  getApprovals: () => client.get('/approvals').then((r) => r.data),
+  getApprovals: () => client.get('/approval-packages').then((r) => r.data),
   recordApprovalDecision: (packageId, payload) =>
-    client.post(`/approval/${packageId}/decision`, payload).then((r) => r.data),
+    client.post(`/approval-packages/${packageId}/decision`, payload).then((r) => r.data),
+  getExportUrl: (incidentId, format) =>
+    `/api/v1/incidents/${encodeURIComponent(incidentId)}/approval-package/export?format=${encodeURIComponent(format)}`,
   getScenarios: () => client.get('/scenarios').then((r) => r.data),
+  runScenario: (scenarioId, payload) =>
+    client.post(`/scenarios/${scenarioId}/run`, payload || {}).then((r) => r.data),
   getDataSources: () => client.get('/data-sources').then((r) => r.data),
   getTools: () => client.get('/tools').then((r) => r.data),
   getEvaluationRuns: () => client.get('/evaluation/runs').then((r) => r.data),

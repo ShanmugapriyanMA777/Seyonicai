@@ -1,17 +1,20 @@
-"""Reusable investigation tool registry with schemas, read-only enforcement, timeouts, and audits."""
+"""Reusable investigation tool registry with schemas, read-only enforcement, timeouts, DB persistence, and audits."""
 
 import time
+import uuid
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.database.models import Incident
+from backend.database.models import Incident, ToolCallRecord
 from backend.integrations.observability import (
     DatabaseSelectOnlyConnector,
     get_connector_registry,
     query_dependency_graph_readonly,
 )
+from backend.intelligence.observability_telemetry import SECURITY_BLOCKS_TOTAL, TOOL_CALLS_TOTAL
 from backend.security.audit import record_audit_event
 from backend.security.guardrails import ALLOWED_ACCESS_LEVEL, validate_tool_read_only
 from backend.security.sanitizer import sanitize_untrusted_payload
@@ -87,8 +90,10 @@ class InvestigationToolRegistry:
         args: Dict[str, Any],
         actor: str = "agent:evidence_investigator",
         incident_id: Optional[str] = None,
+        investigation_id: Optional[str] = None,
     ) -> ToolOutputEnvelope:
         if tool_name not in self._tools:
+            SECURITY_BLOCKS_TOTAL.labels(policy_type="unregistered_tool").inc()
             record_audit_event(
                 db,
                 actor=actor,
@@ -110,13 +115,8 @@ class InvestigationToolRegistry:
         status = "SUCCESS"
         records: List[Dict[str, Any]] = []
 
-        def _run() -> List[Dict[str, Any]]:
-            return spec.handler(db, validated_input)
-
         try:
-            # Execute directly on the request/session thread so SQLAlchemy sessions
-            # are never shared across threads; external connectors enforce httpx timeout.
-            raw_records = _run()
+            raw_records = spec.handler(db, validated_input)
             elapsed_s = time.perf_counter() - start
             if elapsed_s > spec.timeout_seconds:
                 status = "TIMEOUT"
@@ -130,6 +130,28 @@ class InvestigationToolRegistry:
 
         duration_ms = round((time.perf_counter() - start) * 1000.0, 2)
         availability = "AVAILABLE" if records else ("UNAVAILABLE_OR_EMPTY" if status == "SUCCESS" else status)
+
+        TOOL_CALLS_TOTAL.labels(tool_name=tool_name, status=status.split(":")[0]).inc()
+
+        # Persist tool_calls audit record when investigation_id/incident_id context exists
+        if investigation_id or incident_id:
+            db.add(
+                ToolCallRecord(
+                    tool_call_id=f"TC-{uuid.uuid4().hex[:12].upper()}",
+                    investigation_id=investigation_id,
+                    incident_id=incident_id,
+                    agent_name=actor,
+                    tool_name=tool_name,
+                    access_level=spec.access_level,
+                    arguments_json=validated_input,
+                    status=status,
+                    record_count=len(records),
+                    duration_ms=duration_ms,
+                    injections_neutralized=injections,
+                    called_at=datetime.now(timezone.utc),
+                )
+            )
+            db.flush()
 
         if spec.audit_required:
             record_audit_event(
@@ -235,6 +257,20 @@ class InvestigationToolRegistry:
         )
         self.register(
             InvestigationToolSpec(
+                name="inspect_schema_metadata_readonly",
+                purpose="Inspect read-only data contract, schema evolution diffs, and downstream field references.",
+                input_model=ServiceQueryInput,
+                output_model=ToolOutputEnvelope,
+                access_level=ALLOWED_ACCESS_LEVEL,
+                timeout_seconds=5.0,
+                audit_required=True,
+                handler=lambda db, a: connectors["gcp"].query_records(
+                    db, service_name=a.get("service_name"), event_type="schema_metadata", limit=a.get("limit", 20)
+                ),
+            )
+        )
+        self.register(
+            InvestigationToolSpec(
                 name="inspect_service_dependencies_readonly",
                 purpose="Retrieve upstream/downstream service dependency edges and latency impacts.",
                 input_model=ServiceQueryInput,
@@ -282,6 +318,7 @@ class InvestigationToolRegistry:
             {
                 "incident_id": r.incident_id,
                 "title": r.title,
+                "summary": r.summary,
                 "failure_domain": r.failure_domain,
                 "severity": r.severity,
                 "affected_services": r.affected_services,

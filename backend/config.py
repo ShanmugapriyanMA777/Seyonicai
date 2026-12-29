@@ -7,7 +7,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     APP_NAME: str = "SEYONEX AI"
-    APP_VERSION: str = "1.0.0"
+    APP_SUBTITLE: str = "Autonomous Incident Intelligence & Remediation Advisory System"
+    APP_TAGLINE: str = "From Signal to Root Cause. From Diagnosis to Approved Action."
+    APP_VERSION: str = "2.0.0"
+    TEAM_NAME: str = "SEYONIC"
+    TEAM_MEMBERS: List[str] = ["KIRUTHIKA S", "SHANMUGAPRIYAN M A"]
+    DEVELOPMENT_ENV: str = "Google Antigravity"
     APP_ENV: str = "development"
     LOG_LEVEL: str = "INFO"
 
@@ -16,7 +21,7 @@ class Settings(BaseSettings):
     SEYONEX_ALLOW_REMEDIATION_EXECUTION: bool = False
     SEYONEX_RBAC_ENABLED: bool = True
 
-    # Database
+    # Database (defaults to PostgreSQL when available, or configured via DATABASE_URL)
     DATABASE_URL: str = "sqlite:///./seyonex.db"
 
     # Model / Prompt provenance
@@ -25,9 +30,9 @@ class Settings(BaseSettings):
     OPENAI_MODEL: str = "gpt-4o-mini"
     GOOGLE_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.0-flash"
-    PROMPT_VERSION: str = "seyonex-prompts-v1.0.0"
+    PROMPT_VERSION: str = "seyonex-prompts-v2.0.0"
     MODEL_IDENTIFIER: str = "seyonex-analytical-orchestrator"
-    MODEL_VERSION: str = "1.0.0-evidence-grounded"
+    MODEL_VERSION: str = "2.0.0-evidence-grounded"
 
     # Read-only external integrations (empty => simulated connectors clearly labeled)
     PROMETHEUS_READONLY_URL: str = ""
@@ -35,10 +40,12 @@ class Settings(BaseSettings):
     OTEL_COLLECTOR_READONLY_URL: str = ""
     GCP_PROJECT_ID: str = ""
 
-    # Investigation engine limits
+    # Investigation & Retrieval configuration
     MAX_AGENT_RETRIES: int = 2
     AGENT_TIMEOUT_SECONDS: float = 15.0
     DATA_RETENTION_DAYS: int = 90
+    VECTOR_BACKEND: str = "hybrid_faiss_pgvector"
+    MAX_UPLOAD_BYTES: int = 1_048_576  # 1 MB safe JSON upload cap
 
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
@@ -47,6 +54,15 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> List[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def database_backend(self) -> str:
+        url = self.DATABASE_URL.lower()
+        if "postgresql" in url:
+            return "postgresql"
+        if "sqlite" in url:
+            return "sqlite"
+        return "other"
 
 
 @lru_cache

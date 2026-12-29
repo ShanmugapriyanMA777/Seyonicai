@@ -56,7 +56,6 @@ class TelemetryDBReadOnlyConnector(ReadOnlyConnector):
         event_type: Optional[str] = None,
         limit: int = 50,
     ) -> List[Dict[str, Any]]:
-        # If an external read-only HTTP endpoint is configured, use strict GET-only probe with safe fallback
         if self.endpoint_url:
             method = validate_http_method("GET")
             try:
@@ -79,7 +78,6 @@ class TelemetryDBReadOnlyConnector(ReadOnlyConnector):
                             "prompt_injections_neutralized": injections,
                         }]
             except Exception:
-                # Fall back explicitly to stored telemetry while preserving origin metadata
                 pass
         return self._query_local_events(db, service_name=service_name, event_type=event_type, limit=limit)
 
@@ -99,7 +97,7 @@ class DatabaseSelectOnlyConnector(ReadOnlyConnector):
     ) -> List[Dict[str, Any]]:
         return self.execute_select(
             db,
-            "SELECT service_name, domain, tier, health_status, is_simulated FROM monitored_services LIMIT :lim",
+            "SELECT service_name, domain, component_type, tier, health_status, is_simulated FROM monitored_services LIMIT :lim",
             {"lim": limit},
         )
 
@@ -137,11 +135,36 @@ def get_connector_registry() -> Dict[str, ReadOnlyConnector]:
 def query_dependency_graph_readonly(db: Session, service_name: Optional[str] = None) -> List[Dict[str, Any]]:
     q = db.query(DependencyRelationship)
     if service_name:
-        q = q.filter(
-            (DependencyRelationship.upstream_service == service_name)
-            | (DependencyRelationship.downstream_service == service_name)
-        )
-    rows = q.all()
+        all_rows = db.query(DependencyRelationship).all()
+        # Directional upstream ancestors (who feeds into service_name)
+        up_set = {service_name}
+        for _ in range(4):
+            added = False
+            for r in all_rows:
+                if r.downstream_service in up_set and r.upstream_service not in up_set:
+                    up_set.add(r.upstream_service)
+                    added = True
+            if not added:
+                break
+        # Directional downstream descendants (what service_name feeds/impacts)
+        down_set = {service_name}
+        for _ in range(4):
+            added = False
+            for r in all_rows:
+                if r.upstream_service in down_set and r.downstream_service not in down_set:
+                    down_set.add(r.downstream_service)
+                    added = True
+            if not added:
+                break
+        rows = [
+            r
+            for r in all_rows
+            if (r.upstream_service in up_set and r.downstream_service in up_set)
+            or (r.upstream_service in down_set and r.downstream_service in down_set)
+        ]
+    else:
+        rows = q.all()
+
     return [
         {
             "relationship_id": r.relationship_id,
@@ -149,6 +172,8 @@ def query_dependency_graph_readonly(db: Session, service_name: Optional[str] = N
             "upstream_service": r.upstream_service,
             "downstream_service": r.downstream_service,
             "relationship_type": r.relationship_type,
+            "upstream_type": r.upstream_type,
+            "downstream_type": r.downstream_type,
             "confidence_type": r.confidence_type,
             "evidence_id": r.evidence_id,
             "latency_impact_ms": r.latency_impact_ms,

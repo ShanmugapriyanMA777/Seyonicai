@@ -1,72 +1,88 @@
-# SEYONEX AI — Autonomous Incident Intelligence & Remediation Advisory Platform
+# SEYONEX AI — Autonomous Incident Intelligence & Remediation Advisory System
 
-> **IITM FedEx SMART Center Hackathon: Self-Healing Platform**  
-> **Strict Advisory Guarantee:** SEYONEX AI is a read-only autonomous investigation and remediation advisory system. It **never** modifies, restarts, deploys, deletes, updates, or executes operational actions against production systems.
-
-## Key Capabilities
-
-### Level 01 — Incident Detection & Root Cause Diagnosis
-- **Hybrid ML Anomaly Detection:** Combines Z-score, rolling averages, and Scikit-learn `IsolationForest` to separate genuine incidents from benign operational noise.
-- **Universal Multi-Agent LangGraph Orchestration:** 8 specialized Level 01 agents (`SignalObserver` → `IncidentDetector` → `HypothesisGenerator` → `EvidenceInvestigator` → `TimelineReconstructor` → `DependencyAnalyst` → `RootCauseIntelligence` → `EvidenceValidator`) operating over a typed `InvestigationState`.
-- **Evidence Provenance & Integrity:** Every root-cause claim cites verified `EV-xxx` evidence IDs tied to retrieved tool reference IDs; returns `INCONCLUSIVE` when evidence is insufficient.
-- **Empirically Calibrated Confidence Intelligence:** Multi-factor scoring across evidence quality, source reliability, temporal alignment, metric strength, trace correlation, dependency fit, and contradiction penalties.
-
-### Level 02 — Remediation Advisory & Human Approval
-- **Remediation Advisor (Agent 09):** Generates corrective recommendations, expected outcomes, technical risks, business impact, prerequisites, validation procedures, and rollback plans without execution capability.
-- **Approval Package Generator (Agent 10):** Produces `approval_package.json` and `approval_report.md` and records human decisions (`APPROVE`, `REJECT`, `REQUEST_MORE_INVESTIGATION`) enforced by database constraint `ck_approval_never_executes (executed_remediation = 0)`.
-
-### Innovative Intelligence Features
-- **Incident Time Machine:** Chronological event reconstruction distinguishing correlation from causation.
-- **Evidence DNA Graph (React Flow):** Interactive provenance graph connecting incidents, anomalies, evidence records, hypotheses, and service origins.
-- **Hypothesis Tournament:** Side-by-side competition of competing causes scored strictly on supporting, contradictory, and missing evidence.
-- **Failure Propagation Map (React Flow):** Upstream/downstream topology distinguishing `CONFIRMED` vs `INFERRED` relationships.
+> **"From Signal to Root Cause. From Diagnosis to Approved Action."**  
+> **Team SEYONIC:** `KIRUTHIKA S` & `SHANMUGAPRIYAN M A`  
+> **Core Safety Principle:** *Autonomous Investigation. Zero Operational Control.* SEYONEX AI is strictly read-only and **never** executes remediations, SQL mutations, deployments, or infrastructure changes.
 
 ---
 
-## Quick Start (Local Development)
+## Overview & Capabilities
 
-### 1. Backend (Python 3.11+ / FastAPI / LangGraph)
-```powershell
-cd C:\Users\kirut\.gemini\antigravity\scratch\SEYONEX-AI
-python -m venv .venv
-.\.venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+### Level 1 — Autonomous Incident Intelligence
+- **Signal Observation & Prompt-Injection Quarantine (`signal_observer.py`):** Normalizes inbound alerts, masks secrets/PII, neutralizes prompt injections, and wraps observations in `<UNTRUSTED_OBSERVATION>` boundaries.
+- **ML Anomaly Detection & Classification (`incident_detector.py`):** Combines Z-score, rolling averages, and Scikit-learn `IsolationForest` to filter false alarms from genuine incidents and classify failure domains dynamically.
+- **Competing Hypothesis Generation (`hypothesis_generator.py`):** Formulates candidate hypotheses with supporting and contradicting evidence criteria.
+- **Read-Only Multi-Modal Retrieval + FAISS Hybrid Search (`evidence_investigator.py`):** Queries logs, metrics, traces, schema metadata, configs, deployments, and incident history via 9 allowlisted read-only tools, stamping every record with a SHA-256 `content_hash`, `collection_method`, and `trust_classification`.
+- **Incident Time Machine (`timeline_reconstructor.py`):** Reconstructs chronological event sequences distinguishing correlation from causation.
+- **Failure Propagation Map (`dependency_analyst.py`):** Uses `NetworkX` (`nx.DiGraph`) on the backend and `React Flow` on the frontend to map multi-tier dependencies (`SUSPECTED_ORIGIN`, `CONFIRMED_FAILURE`, `DOWNSTREAM_AFFECTED`, `HEALTHY`, `UNKNOWN`).
+- **Root Cause Intelligence (`root_cause_intelligence.py`):** Scores competing hypotheses, constructs step-by-step causal chains, detects evidence conflicts, and calculates calibrated confidence (`confidence-calibrated-v2.0`).
+- **Evidence Validator & Evidence DNA Graph (`evidence_validator.py`):** Verifies all cited `EV-xxx` IDs and content hashes, rejects fabricated claims, and outputs `INCONCLUSIVE – ADDITIONAL EVIDENCE REQUIRED` when evidence is weak or conflicting.
+
+### Level 2 — Remediation Advisory & Human Approval
+- **Remediation Advisor (`remediation_advisor.py`):** Generates all 12 advisory structures (recommended action, technical explanation, expected impact, affected components, preconditions, potential risks, risk severity, validation plan, success criteria, rollback plan, rollback triggers, missing information) with `execution_permitted = false`.
+- **Approval Package Generator (`approval_package_generator.py`):** Assembles Section-13 JSON (`PENDING_HUMAN_APPROVAL`), Markdown, and ReportLab PDF approval packages; enforces RBAC (`SRE_APPROVER`) and DB constraints (`executed_remediation = false`) on reviewer decisions (`APPROVE`, `REJECT`, `REQUEST_MORE_INVESTIGATION`).
+
+---
+
+## Verified Local Setup Instructions
+
+### 1. Start PostgreSQL + `pgvector`
+```bash
+docker compose up -d postgres
+```
+Or run locally via Docker:
+```bash
+docker run -d --name seyonex-postgres -e POSTGRES_USER=seyonex -e POSTGRES_PASSWORD=seyonex_readonly_pass -e POSTGRES_DB=seyonex -p 5432:5432 pgvector/pgvector:pg16
 ```
 
-### 2. Frontend (React 18 / Vite / JavaScript & JSX Only)
-```powershell
-cd C:\Users\kirut\.gemini\antigravity\scratch\SEYONEX-AI\frontend
+### 2. Backend Setup & Alembic Migrations
+```bash
+cp .env.example .env
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/alembic upgrade head
+.venv/bin/uvicorn backend.main:app --host 0.0.0.0 --port 8000
+```
+API docs: `http://localhost:8000/docs` | Prometheus metrics: `http://localhost:8000/metrics`
+
+### 3. Frontend Setup
+```bash
+cd frontend
 npm install
 npm run dev
 ```
 Open `http://localhost:5173`.
 
-### 3. One-Command Docker Compose
+---
+
+## Automated Tests & Measured Evaluation Results
+
 ```bash
-docker compose up --build
+# Run security, provenance, ML, FAISS retrieval, primary demo, unseen scenarios, and /api/v1 tests
+.venv/bin/pytest -v tests/test_seyonex.py
+
+# Run 19-scenario automated evaluation benchmark (15 standard + 4 unseen scenarios)
+.venv/bin/python -m evaluation.runner
 ```
-Services started:
-- PostgreSQL + `pgvector` (`5432`)
-- SEYONEX FastAPI Backend (`8000`)
-- SEYONEX React Enterprise UI via Nginx (`5173`)
-- Prometheus (`9090`)
+
+**Actual Measured Benchmark (`EVAL-33218F5AF9`):**
+- **Tests (`tests/test_seyonex.py`):** `8 / 8 passed`
+- **Scenarios Evaluated:** `19` (`15` standard including Primary `customer_segment -> customer_tier` Schema Change Demo + `4` unseen)
+- **Precision / Recall / FPR:** `1.0` / `1.0` / `0.0`
+- **Classification Accuracy / Root-Cause Accuracy:** `1.0` / `1.0`
+- **Citation Correctness / Unsupported Claim Rate:** `1.0` / `0.0`
+- **Timeline Accuracy / Recommendation Quality / Approval Safety:** `1.0` / `1.0` / `1.0`
+- **Confidence Calibration Error:** `0.0551` | **Average Latency:** `210.78 ms` | **Security Violations:** `0`
 
 ---
 
-## Testing & Automated Evaluation
-```powershell
-# Run full unit, security, provenance, unseen-incident, and API integration tests
-.\.venv\Scripts\python.exe -m pytest -v tests/test_seyonex.py
-
-# Run 13-scenario automated evaluation (9 standard + 4 unseen scenarios)
-.\.venv\Scripts\python.exe -m evaluation.runner
-```
-
 ## Repository Structure
-- `backend/` — FastAPI routes, WebSockets, 19-table SQLAlchemy ORM, LangGraph orchestrator, 10 agents, read-only tool registry, security guardrails, and advisory/approval generators
-- `frontend/` — 15-page JavaScript/JSX Enterprise Command Center (Deep Navy + Electric Cyan)
-- `telemetry_simulator/` — Reusable synthetic telemetry generator (`[SIMULATED]` labeled, ground truth isolated)
-- `evaluation/` — Automated benchmark runner and generated approval/evaluation artifacts
-- `tests/` — Pytest suite covering security, ML detection, provenance, unseen incidents, and end-to-end APIs
-- `architecture/` — System architecture, multi-agent workflow, ER schema, security documentation, design doc, presentation, and live demo script
+- `backend/agents/` — 10 modular agent files (`signal_observer.py` … `approval_package_generator.py`)
+- `backend/orchestration/` & `backend/orchestrator/` — LangGraph workflow & typed `InvestigationState`
+- `backend/intelligence/` — Anomaly detection, calibrated confidence, FAISS hybrid vector retrieval, OpenTelemetry & Prometheus telemetry
+- `backend/security/` & `backend/governance/` — Read-only guardrails, RBAC, prompt-injection sanitizer, audit logging, PDF exporter
+- `backend/database/` & `alembic/` — 28 PostgreSQL UUID/JSONB models & Alembic migrations
+- `scenarios/` & `telemetry_simulator/` — 15 standard + 4 unseen synthetic telemetry scenarios (`[SIMULATED]`)
+- `frontend/` — 12+ page React/Vite/Tailwind/React Flow/Recharts console (Deep Navy, Dark Charcoal, White, Controlled Orange)
+- `outputs/approval_packages/` & `outputs/reasoning_traces/` — Generated Primary Demo JSON/Markdown/PDF packages & agent traces
+- `docs/`, `architecture/`, `usage_declaration/`, `evaluation/`, `tests/`

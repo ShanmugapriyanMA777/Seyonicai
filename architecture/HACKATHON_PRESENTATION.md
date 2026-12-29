@@ -1,36 +1,34 @@
 # SEYONEX AI — Hackathon Presentation Deck Outline
 
 ## Slide 1: Title — SEYONEX AI
-- **Autonomous Incident Intelligence & Remediation Advisory Platform**
-- *One Abnormal Signal → Evidence-Verified Root Cause → Human-Approved Advisory*
-- IITM FedEx SMART Center Hackathon: Self-Healing Platform
+- **Autonomous Incident Intelligence & Remediation Advisory System**
+- *"From Signal to Root Cause. From Diagnosis to Approved Action."*
+- **Team SEYONIC:** `KIRUTHIKA S` & `SHANMUGAPRIYAN M A`
 
-## Slide 2: The Operational Bottleneck
-- Fragmented observability across ingestion pipelines, warehouses, microservices, IAM, and cloud quotas.
-- Manual correlation across logs, metrics, traces, and commits drives high MTTR and cognitive overload.
-- Blind auto-remediation is dangerous — enterprises need **autonomous intelligence with human authority**.
+## Slide 2: Problem Statement
+- Data platforms fail across schemas, pipelines, SQL transforms, APIs, IAM, and DB pools.
+- Manual cross-tool investigation burns MTTR; blind auto-remediation threatens production safety.
 
-## Slide 3: Our Core Design Principle — Strictly Read-Only Advisory
-- Zero write tools, zero shell execution, SELECT-only SQL, GET-only HTTP, prompt-injection quarantine.
-- Database-enforced constraint: `executed_remediation = 0` on all human approval decisions.
+## Slide 3: Strict Read-Only Safety Architecture
+- 9 allowlisted `*_readonly` tools, SELECT-only SQL, GET/HEAD-only HTTP, RBAC approval guard, secret/PII masking, and prompt-injection quarantine.
+- PostgreSQL `CheckConstraint` guarantees `executed_remediation = false` and `execution_permitted = false`.
 
-## Slide 4: Multi-Agent LangGraph Architecture (Levels 01 & 02)
-- 10 specialized agents operating over typed `InvestigationState` with conditional routing and validation gates.
-- Hybrid ML detection (`Z-score + Rolling Avg + Scikit-learn IsolationForest`).
+## Slide 4: 10-Agent LangGraph Pipeline + Hybrid Retrieval + NetworkX
+- 10 modular agents over typed `InvestigationState` with `FAISS` hybrid semantic+keyword retrieval, Scikit-learn `IsolationForest`, and `NetworkX` blast-radius analysis.
 
-## Slide 5: Five Signature Intelligence Innovations
-1. **Incident Time Machine** (chronological correlation vs. causation)
-2. **Evidence DNA Graph** (React Flow provenance lineage)
-3. **Hypothesis Tournament** (competing causes scored on supporting/contradictory/missing evidence)
-4. **Failure Propagation Map** (`CONFIRMED` vs. `INFERRED` service blast radius)
-5. **Calibrated Confidence Engine** (documented mathematical calibration + `INCONCLUSIVE` safety gate)
+## Slide 5: Four Signature Intelligence Innovations
+1. **Incident Time Machine** (chronological reconstruction vs causation)
+2. **Evidence DNA Graph** (React Flow lineage with SHA-256 provenance)
+3. **Hypothesis Tournament** (`SUPPORTED` / `CONTRADICTED` / `INSUFFICIENT_EVIDENCE` / `INCONCLUSIVE`)
+4. **Failure Propagation Map** (`SUSPECTED_ORIGIN`, `CONFIRMED_FAILURE`, `DOWNSTREAM_AFFECTED`, `HEALTHY`, `UNKNOWN`)
 
-## Slide 6: Empirical Evaluation Results (`EVAL-F816727506`)
-- **13 Scenarios (9 Standard + 4 Unseen):**
+## Slide 6: Empirical Evaluation Results (`EVAL-33218F5AF9`)
+- **19 Scenarios (15 Standard + 4 Unseen):**
   - Precision: **100%** | Recall: **100%** | FPR: **0%**
-  - Root-Cause Accuracy: **100%** | Citation Correctness: **100%** | Unsupported Claims: **0%**
-  - Confidence Calibration Error: **0.0557** | Avg Latency: **535.74 ms** | Security Violations: **0**
+  - Domain Classification & Root-Cause Accuracy: **100%**
+  - Citation Correctness: **100%** | Unsupported Claims: **0%**
+  - Timeline, Recommendation Quality & Approval Safety: **100%**
+  - Confidence Calibration Error: **0.0551** | Avg Latency: **210.78 ms** | Security Violations: **0**
 
-## Slide 7: Live Demo & Future Roadmap
-- Live walkthrough: Level 01 Unseen Incident → Evidence DNA → Hypothesis Tournament → Level 02 Approval Package → Human Decision (`executed_remediation=false`).
-- Roadmap: Read-only OpenTelemetry collector streaming, pgvector historical incident similarity embeddings, and enterprise SSO/OIDC integration.
+## Slide 7: Primary Live Demo (`customer_segment -> customer_tier`)
+- End-to-end walkthrough from Incident Intake → Root Cause Causal Chain → 12-Field Advisory → JSON/Markdown/PDF Approval Package → Human Audit Record.

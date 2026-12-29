@@ -68,7 +68,7 @@ export default function LiveMonitoring() {
               <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} />
               <YAxis stroke="#94a3b8" fontSize={11} />
               <Tooltip contentStyle={{ backgroundColor: '#070e23', border: '1px solid #22d3ee' }} />
-              <Area type="monotone" dataKey="value" stroke="#22d3ee" fill="#22d3ee" fillOpacity={0.2} />
+              <Area type="monotone" dataKey="value" stroke="#f97316" fill="#f97316" fillOpacity={0.2} />
               <Area type="monotone" dataKey="baseline" stroke="#34d399" fill="none" strokeDasharray="4 4" />
             </AreaChart>
           </ResponsiveContainer>

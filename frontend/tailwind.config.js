@@ -5,16 +5,22 @@ export default {
     extend: {
       colors: {
         navy: {
-          950: '#040814',
-          900: '#070e23',
-          800: '#0c1838',
-          700: '#13244d',
-          600: '#1c356c',
+          950: '#050a18',
+          900: '#0a1226',
+          800: '#101b36',
+          700: '#16254a',
+          600: '#1f3366',
         },
-        cyan: {
-          400: '#22d3ee',
-          300: '#67e8f9',
-          500: '#06b6d4',
+        charcoal: {
+          950: '#0c0f16',
+          900: '#111827',
+          800: '#182132',
+          700: '#243044',
+        },
+        accent: {
+          400: '#fb923c',
+          500: '#f97316',
+          600: '#ea580c',
         },
       },
       fontFamily: {
@@ -22,7 +28,8 @@ export default {
         mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
       },
       boxShadow: {
-        cyanGlow: '0 0 24px rgba(34, 211, 238, 0.16)',
+        orangeGlow: '0 0 24px rgba(249, 115, 22, 0.16)',
+        panelShadow: '0 12px 32px rgba(0, 0, 0, 0.35)',
       },
     },
   },

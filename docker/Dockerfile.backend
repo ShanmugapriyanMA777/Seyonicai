@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
@@ -10,11 +10,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+COPY alembic.ini .
+COPY alembic ./alembic
 COPY backend ./backend
+COPY scenarios ./scenarios
 COPY telemetry_simulator ./telemetry_simulator
 COPY datasets ./datasets
 COPY evaluation ./evaluation
+COPY docs ./docs
+
+RUN mkdir -p outputs/approval_packages outputs/reasoning_traces
 
 EXPOSE 8000
 
-CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "alembic upgrade head && uvicorn backend.main:app --host 0.0.0.0 --port 8000"]

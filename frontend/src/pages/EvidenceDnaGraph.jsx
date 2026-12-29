@@ -14,7 +14,7 @@ export default function EvidenceDnaGraph() {
     <div className="space-y-6">
       <PageHeader
         title="Evidence DNA Graph"
-        subtitle="Interactive React Flow provenance graph linking Incident → Anomalies → Retrieved Evidence → Hypotheses → Service Origin"
+        subtitle="Interactive graph linking Logs, Metrics, Traces, Schema/Config Changes, Hypotheses, and Root-Cause Claims"
         actions={<SimulatedBadge isSimulated={incidentDetail.incident?.is_simulated} />}
       />
 
@@ -23,6 +23,7 @@ export default function EvidenceDnaGraph() {
         evidence={incidentDetail.evidence || []}
         hypotheses={incidentDetail.hypotheses || []}
         dependencyGraph={incidentDetail.latest_investigation?.dependency_graph || {}}
+        diagnosis={incidentDetail.diagnosis}
       />
     </div>
   );
